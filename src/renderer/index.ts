@@ -1,6 +1,7 @@
 export {};
 
 import { CropOverlay } from "./crop-overlay";
+import { Timeline } from "./timeline";
 
 declare global {
   interface Window {
@@ -29,6 +30,7 @@ const cropCanvas = document.getElementById("crop-canvas") as HTMLCanvasElement;
 
 let currentFilePath: string | null = null;
 let cropOverlay: CropOverlay | null = null;
+let timeline: Timeline | null = null;
 
 openBtn.addEventListener("click", async () => {
   const filePath = await window.electronAPI.openFile();
@@ -45,6 +47,8 @@ openBtn.addEventListener("click", async () => {
     exportBtn.disabled = false;
     cropOverlay = new CropOverlay(cropCanvas, video);
     cropOverlay.init();
+    timeline = new Timeline(video);
+    timeline.init();
   }, { once: true });
 });
 
