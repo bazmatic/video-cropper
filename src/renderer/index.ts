@@ -34,10 +34,7 @@ let currentFilePath: string | null = null;
 let cropOverlay: CropOverlay | null = null;
 let timeline: Timeline | null = null;
 
-openBtn.addEventListener("click", async () => {
-  const filePath = await window.electronAPI.openFile();
-  if (!filePath) return;
-
+function loadVideo(filePath: string): void {
   currentFilePath = filePath;
   const name = filePath.split("/").pop() || filePath;
   filenameSpan.textContent = name;
@@ -55,6 +52,33 @@ openBtn.addEventListener("click", async () => {
     timeline = new Timeline(video);
     timeline.init();
   }, { once: true });
+}
+
+openBtn.addEventListener("click", async () => {
+  const filePath = await window.electronAPI.openFile();
+  if (!filePath) return;
+  loadVideo(filePath);
+});
+
+// Drag and drop
+const videoContainer = document.getElementById("video-container") as HTMLDivElement;
+
+document.addEventListener("dragover", (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+});
+
+document.addEventListener("drop", (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+
+  const file = e.dataTransfer?.files[0];
+  if (!file) return;
+
+  const filePath = (file as any).path as string;
+  if (!filePath) return;
+
+  loadVideo(filePath);
 });
 
 window.addEventListener("resize", () => {
