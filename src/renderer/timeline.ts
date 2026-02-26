@@ -11,6 +11,9 @@ export class Timeline {
   private startTime = 0;
   private endTime = 0;
   private dragging: "start" | "end" | null = null;
+  private onHandleStartDown!: (e: MouseEvent) => void;
+  private onHandleEndDown!: (e: MouseEvent) => void;
+  private onMouseUp!: () => void;
 
   private static MIN_GAP = 0.5;
 
@@ -23,16 +26,20 @@ export class Timeline {
     this.startLabel = document.getElementById("time-start-label")!;
     this.endLabel = document.getElementById("time-end-label")!;
 
-    this.handleStart.addEventListener("mousedown", (e) => {
+    this.onHandleStartDown = (e: MouseEvent) => {
       e.preventDefault();
       this.dragging = "start";
-    });
-    this.handleEnd.addEventListener("mousedown", (e) => {
+    };
+    this.onHandleEndDown = (e: MouseEvent) => {
       e.preventDefault();
       this.dragging = "end";
-    });
+    };
+    this.onMouseUp = () => { this.dragging = null; };
+
+    this.handleStart.addEventListener("mousedown", this.onHandleStartDown);
+    this.handleEnd.addEventListener("mousedown", this.onHandleEndDown);
     window.addEventListener("mousemove", this.onMouseMove);
-    window.addEventListener("mouseup", () => { this.dragging = null; });
+    window.addEventListener("mouseup", this.onMouseUp);
   }
 
   init(): void {
@@ -48,6 +55,14 @@ export class Timeline {
 
   getEndTime(): number {
     return this.endTime;
+  }
+
+  /** Remove all event listeners so this instance can be garbage-collected */
+  destroy(): void {
+    this.handleStart.removeEventListener("mousedown", this.onHandleStartDown);
+    this.handleEnd.removeEventListener("mousedown", this.onHandleEndDown);
+    window.removeEventListener("mousemove", this.onMouseMove);
+    window.removeEventListener("mouseup", this.onMouseUp);
   }
 
   private onMouseMove = (e: MouseEvent): void => {

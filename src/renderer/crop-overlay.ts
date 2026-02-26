@@ -59,11 +59,13 @@ export class CropOverlay {
     const scaleX = videoW / displayW;
     const scaleY = videoH / displayH;
 
+    // libx264 requires even dimensions; round all values to even numbers
+    const roundEven = (n: number): number => Math.round(n / 2) * 2;
     return {
-      x: Math.round(this.rect.x * scaleX),
-      y: Math.round(this.rect.y * scaleY),
-      w: Math.round(this.rect.w * scaleX),
-      h: Math.round(this.rect.h * scaleY),
+      x: roundEven(this.rect.x * scaleX),
+      y: roundEven(this.rect.y * scaleY),
+      w: roundEven(this.rect.w * scaleX),
+      h: roundEven(this.rect.h * scaleY),
     };
   }
 
@@ -184,6 +186,13 @@ export class CropOverlay {
   private onMouseUp = (): void => {
     this.dragMode = "none";
   };
+
+  /** Remove all event listeners so this instance can be garbage-collected */
+  destroy(): void {
+    this.canvas.removeEventListener("mousedown", this.onMouseDown);
+    window.removeEventListener("mousemove", this.onMouseMove);
+    window.removeEventListener("mouseup", this.onMouseUp);
+  }
 
   private cursorForMode(mode: DragMode): string {
     switch (mode) {

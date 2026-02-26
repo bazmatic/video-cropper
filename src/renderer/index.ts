@@ -47,6 +47,9 @@ openBtn.addEventListener("click", async () => {
 
   video.addEventListener("loadedmetadata", () => {
     exportBtn.disabled = false;
+    if (cropOverlay) cropOverlay.destroy();
+    if (timeline) timeline.destroy();
+
     cropOverlay = new CropOverlay(cropCanvas, video);
     cropOverlay.init();
     timeline = new Timeline(video);
