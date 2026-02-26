@@ -12,6 +12,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
   saveDialog: (defaultName: string) =>
     ipcRenderer.invoke("save-dialog", defaultName),
   onExportProgress: (callback: (progress: number) => void) => {
+    ipcRenderer.removeAllListeners("export-progress");
     ipcRenderer.on("export-progress", (_event, progress) =>
       callback(progress)
     );

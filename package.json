@@ -3,14 +3,16 @@
   "version": "1.0.0",
   "main": "dist/main/index.js",
   "scripts": {
-    "build": "tsc",
-    "start": "tsc && electron dist/main/index.js"
+    "copy-assets": "cp src/renderer/index.html dist/renderer/index.html && cp src/renderer/styles.css dist/renderer/styles.css",
+    "build": "tsc && pnpm run copy-assets",
+    "start": "pnpm run build && electron dist/main/index.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "description": "",
   "devDependencies": {
+    "@types/node": "^25.3.1",
     "electron": "^40.6.1",
     "typescript": "^5.9.3"
   },
