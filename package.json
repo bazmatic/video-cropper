@@ -4,7 +4,9 @@
   "main": "dist/main/index.js",
   "scripts": {
     "copy-assets": "cp src/renderer/index.html dist/renderer/index.html && cp src/renderer/styles.css dist/renderer/styles.css",
-    "build": "tsc && pnpm run copy-assets",
+    "build:main": "tsc -p tsconfig.main.json",
+    "build:renderer": "esbuild src/renderer/index.ts --bundle --outfile=dist/renderer/index.js --platform=browser --target=es2020",
+    "build": "pnpm run build:main && pnpm run build:renderer && pnpm run copy-assets",
     "start": "pnpm run build && electron dist/main/index.js"
   },
   "keywords": [],
@@ -14,6 +16,7 @@
   "devDependencies": {
     "@types/node": "^25.3.1",
     "electron": "^40.6.1",
+    "esbuild": "^0.27.3",
     "typescript": "^5.9.3"
   },
   "dependencies": {
@@ -22,6 +25,7 @@
   "pnpm": {
     "onlyBuiltDependencies": [
       "electron",
+      "esbuild",
       "ffmpeg-static"
     ]
   }
