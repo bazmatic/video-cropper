@@ -22,7 +22,7 @@ export function runExport(
     const args = [
       "-y",
       "-ss", params.startTime.toString(),
-      "-to", params.endTime.toString(),
+      "-t", duration.toString(),
       "-i", params.inputPath,
       "-vf", cropFilter,
       "-c:v", "libx264",

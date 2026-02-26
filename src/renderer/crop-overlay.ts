@@ -39,6 +39,22 @@ export class CropOverlay {
     this.draw();
   }
 
+  /** Re-sync canvas size and rescale existing crop rect proportionally */
+  resize(): void {
+    const oldW = this.canvas.width;
+    const oldH = this.canvas.height;
+    this.syncCanvasSize();
+    if (oldW > 0 && oldH > 0) {
+      const scaleX = this.canvas.width / oldW;
+      const scaleY = this.canvas.height / oldH;
+      this.rect.x *= scaleX;
+      this.rect.y *= scaleY;
+      this.rect.w *= scaleX;
+      this.rect.h *= scaleY;
+    }
+    this.draw();
+  }
+
   /** Re-sync canvas size to video element dimensions */
   syncCanvasSize(): void {
     const bounds = this.video.getBoundingClientRect();

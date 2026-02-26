@@ -59,7 +59,7 @@ openBtn.addEventListener("click", async () => {
 
 window.addEventListener("resize", () => {
   if (cropOverlay) {
-    cropOverlay.init();
+    cropOverlay.resize();
   }
 });
 
