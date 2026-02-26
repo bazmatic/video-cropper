@@ -27,6 +27,8 @@ const openBtn = document.getElementById("open-btn") as HTMLButtonElement;
 const filenameSpan = document.getElementById("filename") as HTMLSpanElement;
 const exportBtn = document.getElementById("export-btn") as HTMLButtonElement;
 const cropCanvas = document.getElementById("crop-canvas") as HTMLCanvasElement;
+const progressContainer = document.getElementById("progress-container") as HTMLDivElement;
+const progressBar = document.getElementById("progress-bar") as HTMLDivElement;
 
 let currentFilePath: string | null = null;
 let cropOverlay: CropOverlay | null = null;
@@ -55,5 +57,46 @@ openBtn.addEventListener("click", async () => {
 window.addEventListener("resize", () => {
   if (cropOverlay) {
     cropOverlay.init();
+  }
+});
+
+window.electronAPI.onExportProgress((progress: number) => {
+  progressBar.style.width = `${Math.round(progress * 100)}%`;
+});
+
+exportBtn.addEventListener("click", async () => {
+  if (!currentFilePath || !cropOverlay || !timeline) return;
+
+  const name = currentFilePath.split("/").pop() || "output";
+  const baseName = name.replace(/\.[^.]+$/, "");
+  const defaultName = `${baseName}-cropped.mp4`;
+
+  const outputPath = await window.electronAPI.saveDialog(defaultName);
+  if (!outputPath) return;
+
+  exportBtn.disabled = true;
+  progressContainer.style.display = "block";
+  progressBar.style.width = "0%";
+
+  const crop = cropOverlay.getCropForExport();
+  const startTime = timeline.getStartTime();
+  const endTime = timeline.getEndTime();
+
+  const result = await window.electronAPI.exportVideo({
+    inputPath: currentFilePath,
+    outputPath,
+    crop,
+    startTime,
+    endTime,
+  });
+
+  exportBtn.disabled = false;
+
+  if (result.success) {
+    progressBar.style.width = "100%";
+    alert("Export complete!\n\n" + outputPath);
+  } else {
+    progressContainer.style.display = "none";
+    alert("Export failed:\n\n" + (result.error || "Unknown error"));
   }
 });

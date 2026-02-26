@@ -1,8 +1,11 @@
 import { app, BrowserWindow, dialog, ipcMain } from "electron";
 import * as path from "path";
+import { runExport, ExportParams } from "./ffmpeg";
+
+let mainWindow: BrowserWindow | null = null;
 
 function createWindow(): void {
-  const win = new BrowserWindow({
+  mainWindow = new BrowserWindow({
     width: 960,
     height: 720,
     webPreferences: {
@@ -12,7 +15,7 @@ function createWindow(): void {
     },
   });
 
-  win.loadFile(path.join(__dirname, "..", "renderer", "index.html"));
+  mainWindow.loadFile(path.join(__dirname, "..", "renderer", "index.html"));
 }
 
 app.whenReady().then(() => {
@@ -27,6 +30,23 @@ app.whenReady().then(() => {
     });
     if (result.canceled || result.filePaths.length === 0) return null;
     return result.filePaths[0];
+  });
+
+  ipcMain.handle("save-dialog", async (_event, defaultName: string) => {
+    const result = await dialog.showSaveDialog({
+      defaultPath: defaultName,
+      filters: [{ name: "MP4 Video", extensions: ["mp4"] }],
+    });
+    if (result.canceled) return null;
+    return result.filePath;
+  });
+
+  ipcMain.handle("export-video", async (event, params: ExportParams) => {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    const result = await runExport(params, (progress) => {
+      win?.webContents.send("export-progress", progress);
+    });
+    return result;
   });
 });
 
