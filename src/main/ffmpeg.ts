@@ -1,7 +1,17 @@
 import { spawn } from "child_process";
+import * as path from "path";
+import { app } from "electron";
 
-// ffmpeg-static provides the path to the ffmpeg binary
-const ffmpegPath: string = require("ffmpeg-static");
+function getFfmpegPath(): string {
+  // In packaged app, ffmpeg binary is in the resources directory
+  if (app.isPackaged) {
+    return path.join(process.resourcesPath, "ffmpeg");
+  }
+  // In development, use ffmpeg-static from node_modules
+  return require("ffmpeg-static");
+}
+
+const ffmpegPath = getFfmpegPath();
 
 export interface ExportParams {
   inputPath: string;
