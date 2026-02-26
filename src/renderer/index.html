@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; media-src 'self' file:; style-src 'self' 'unsafe-inline'">
+  <title>Video Cropper</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="top-bar">
+    <button id="open-btn">Open File</button>
+    <span id="filename">No file selected</span>
+  </div>
+
+  <div id="video-container">
+    <video id="video" muted></video>
+    <canvas id="crop-canvas"></canvas>
+  </div>
+
+  <div id="timeline-container">
+    <div id="timeline-track">
+      <div id="timeline-range"></div>
+      <div id="handle-start" class="timeline-handle"></div>
+      <div id="handle-end" class="timeline-handle"></div>
+    </div>
+    <span id="time-start-label">00:00</span>
+    <span id="time-end-label">00:00</span>
+  </div>
+
+  <div id="bottom-bar">
+    <button id="export-btn" disabled>Export</button>
+    <div id="progress-container" style="display:none;">
+      <div id="progress-bar"></div>
+    </div>
+  </div>
+
+  <script src="index.js"></script>
+</body>
+</html>

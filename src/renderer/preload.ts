@@ -1,0 +1,19 @@
+import { contextBridge, ipcRenderer } from "electron";
+
+contextBridge.exposeInMainWorld("electronAPI", {
+  openFile: () => ipcRenderer.invoke("open-file"),
+  exportVideo: (params: {
+    inputPath: string;
+    outputPath: string;
+    crop: { x: number; y: number; w: number; h: number };
+    startTime: number;
+    endTime: number;
+  }) => ipcRenderer.invoke("export-video", params),
+  saveDialog: (defaultName: string) =>
+    ipcRenderer.invoke("save-dialog", defaultName),
+  onExportProgress: (callback: (progress: number) => void) => {
+    ipcRenderer.on("export-progress", (_event, progress) =>
+      callback(progress)
+    );
+  },
+});
