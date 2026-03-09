@@ -140,6 +140,13 @@ body {
   font-size: 13px;
 }
 
+#speed-slider {
+  -webkit-appearance: auto;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+#play-btn,
 #export-btn {
   padding: 6px 16px;
   background: #0078d4;
@@ -150,11 +157,13 @@ body {
   font-size: 13px;
 }
 
+#play-btn:disabled,
 #export-btn:disabled {
   background: #555;
   cursor: not-allowed;
 }
 
+#play-btn:not(:disabled):hover,
 #export-btn:not(:disabled):hover {
   background: #1a8ae8;
 }

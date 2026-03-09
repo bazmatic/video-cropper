@@ -8,6 +8,8 @@
     "build:renderer": "esbuild src/renderer/index.ts --bundle --outfile=dist/renderer/index.js --platform=browser --target=es2020",
     "build": "pnpm run build:main && pnpm run build:renderer && pnpm run copy-assets",
     "start": "pnpm run build && electron dist/main/index.js",
+    "dev": "pnpm run build:main && pnpm run copy-assets && (pnpm run dev:watch &) && electron dist/main/index.js",
+    "dev:watch": "esbuild src/renderer/index.ts --bundle --outfile=dist/renderer/index.js --platform=browser --target=es2020 --watch",
     "dist": "pnpm run build && electron-builder --mac"
   },
   "keywords": [],

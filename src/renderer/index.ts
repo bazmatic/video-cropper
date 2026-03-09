@@ -31,6 +31,7 @@ const exportBtn = document.getElementById("export-btn") as HTMLButtonElement;
 const cropCanvas = document.getElementById("crop-canvas") as HTMLCanvasElement;
 const progressContainer = document.getElementById("progress-container") as HTMLDivElement;
 const progressBar = document.getElementById("progress-bar") as HTMLDivElement;
+const playBtn = document.getElementById("play-btn") as HTMLButtonElement;
 const speedSlider = document.getElementById("speed-slider") as HTMLInputElement;
 const speedLabel = document.getElementById("speed-label") as HTMLSpanElement;
 const keepAudioCheckbox = document.getElementById("keep-audio-checkbox") as HTMLInputElement;
@@ -48,10 +49,11 @@ function loadVideo(filePath: string): void {
   video.load();
 
   video.addEventListener("loadedmetadata", () => {
+    playBtn.disabled = false;
     exportBtn.disabled = false;
     speedSlider.disabled = false;
     keepAudioCheckbox.disabled = false;
-    speedSlider.value = "1";
+    speedSlider.value = "4";
     speedLabel.textContent = "1×";
     keepAudioCheckbox.checked = false;
     if (cropOverlay) cropOverlay.destroy();
@@ -97,8 +99,18 @@ window.addEventListener("resize", () => {
   }
 });
 
+playBtn.addEventListener("click", () => {
+  if (video.paused) {
+    video.play();
+    playBtn.textContent = "Pause";
+  } else {
+    video.pause();
+    playBtn.textContent = "Play";
+  }
+});
+
 speedSlider.addEventListener("input", () => {
-  const speed = parseFloat(speedSlider.value);
+  const speed = parseInt(speedSlider.value, 10) * 0.25;
   if (isNaN(speed) || speed <= 0) return;
   speedLabel.textContent = `${speed}×`;
   video.playbackRate = speed;
@@ -132,7 +144,7 @@ exportBtn.addEventListener("click", async () => {
     crop,
     startTime,
     endTime,
-    speed: parseFloat(speedSlider.value),
+    speed: parseInt(speedSlider.value, 10) * 0.25,
     keepAudio: keepAudioCheckbox.checked,
   });
 
