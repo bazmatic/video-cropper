@@ -51,6 +51,9 @@ function loadVideo(filePath: string): void {
     exportBtn.disabled = false;
     speedSlider.disabled = false;
     keepAudioCheckbox.disabled = false;
+    speedSlider.value = "1";
+    speedLabel.textContent = "1×";
+    keepAudioCheckbox.checked = false;
     if (cropOverlay) cropOverlay.destroy();
     if (timeline) timeline.destroy();
 
@@ -96,6 +99,7 @@ window.addEventListener("resize", () => {
 
 speedSlider.addEventListener("input", () => {
   const speed = parseFloat(speedSlider.value);
+  if (isNaN(speed) || speed <= 0) return;
   speedLabel.textContent = `${speed}×`;
   video.playbackRate = speed;
 });
