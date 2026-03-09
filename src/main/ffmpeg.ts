@@ -33,7 +33,7 @@ function buildAtempoFilter(speed: number): string {
   }
   while (remaining < 0.5) {
     filters.push("atempo=0.5");
-    remaining /= 0.5;
+    remaining *= 0.5;
   }
   filters.push(`atempo=${remaining.toFixed(4)}`);
   return filters.join(",");
@@ -69,9 +69,13 @@ export function runExport(
       "-c:v", "libx264",
       "-preset", "fast",
       "-crf", "23",
-      "-c:a", "aac",
-      params.outputPath,
     );
+
+    if (params.keepAudio) {
+      args.push("-c:a", "aac");
+    }
+
+    args.push(params.outputPath);
 
     const proc = spawn(ffmpegPath, args);
 
@@ -88,7 +92,8 @@ export function runExport(
         const m = parseFloat(match[2]);
         const s = parseFloat(match[3]);
         const elapsed = h * 3600 + m * 60 + s;
-        onProgress(Math.min(1, elapsed / duration));
+        const outputDuration = duration / speed;
+        onProgress(Math.min(1, elapsed / outputDuration));
       }
     });
 
