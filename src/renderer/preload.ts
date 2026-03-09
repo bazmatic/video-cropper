@@ -8,6 +8,8 @@ contextBridge.exposeInMainWorld("electronAPI", {
     crop: { x: number; y: number; w: number; h: number };
     startTime: number;
     endTime: number;
+    speed: number;
+    keepAudio: boolean;
   }) => ipcRenderer.invoke("export-video", params),
   saveDialog: (defaultName: string) =>
     ipcRenderer.invoke("save-dialog", defaultName),
