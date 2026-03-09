@@ -20,6 +20,8 @@ interface ExportParams {
   crop: { x: number; y: number; w: number; h: number };
   startTime: number;
   endTime: number;
+  speed: number;
+  keepAudio: boolean;
 }
 
 const video = document.getElementById("video") as HTMLVideoElement;
@@ -29,6 +31,9 @@ const exportBtn = document.getElementById("export-btn") as HTMLButtonElement;
 const cropCanvas = document.getElementById("crop-canvas") as HTMLCanvasElement;
 const progressContainer = document.getElementById("progress-container") as HTMLDivElement;
 const progressBar = document.getElementById("progress-bar") as HTMLDivElement;
+const speedSlider = document.getElementById("speed-slider") as HTMLInputElement;
+const speedLabel = document.getElementById("speed-label") as HTMLSpanElement;
+const keepAudioCheckbox = document.getElementById("keep-audio-checkbox") as HTMLInputElement;
 
 let currentFilePath: string | null = null;
 let cropOverlay: CropOverlay | null = null;
@@ -44,6 +49,8 @@ function loadVideo(filePath: string): void {
 
   video.addEventListener("loadedmetadata", () => {
     exportBtn.disabled = false;
+    speedSlider.disabled = false;
+    keepAudioCheckbox.disabled = false;
     if (cropOverlay) cropOverlay.destroy();
     if (timeline) timeline.destroy();
 
@@ -87,6 +94,12 @@ window.addEventListener("resize", () => {
   }
 });
 
+speedSlider.addEventListener("input", () => {
+  const speed = parseFloat(speedSlider.value);
+  speedLabel.textContent = `${speed}×`;
+  video.playbackRate = speed;
+});
+
 window.electronAPI.onExportProgress((progress: number) => {
   progressBar.style.width = `${Math.round(progress * 100)}%`;
 });
@@ -115,6 +128,8 @@ exportBtn.addEventListener("click", async () => {
     crop,
     startTime,
     endTime,
+    speed: parseFloat(speedSlider.value),
+    keepAudio: keepAudioCheckbox.checked,
   });
 
   exportBtn.disabled = false;
