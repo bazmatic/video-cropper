@@ -33,7 +33,7 @@ function buildAtempoFilter(speed: number): string {
   }
   while (remaining < 0.5) {
     filters.push("atempo=0.5");
-    remaining *= 0.5;
+    remaining /= 0.5;
   }
   filters.push(`atempo=${remaining.toFixed(4)}`);
   return filters.join(",");
