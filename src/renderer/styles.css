@@ -127,6 +127,19 @@ body {
   border-top: 1px solid #3a3a3a;
 }
 
+#speed-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #e0e0e0;
+}
+
+#speed-controls label {
+  color: #999;
+  font-size: 13px;
+}
+
 #export-btn {
   padding: 6px 16px;
   background: #0078d4;
