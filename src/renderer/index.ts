@@ -133,16 +133,29 @@ targetFpsSelect.addEventListener("change", () => {
 exportBtn.addEventListener("click", () => {
   if (!currentFilePath || !cropOverlay || !timeline) return;
   exportModal.style.display = "flex";
+  exportConfirmBtn.focus();
 });
 
 // Cancel closes modal
 exportCancelBtn.addEventListener("click", () => {
   exportModal.style.display = "none";
+  exportBtn.focus();
 });
 
 // Click overlay to close
 exportModal.addEventListener("click", (e) => {
-  if (e.target === exportModal) exportModal.style.display = "none";
+  if (e.target === exportModal) {
+    exportModal.style.display = "none";
+    exportBtn.focus();
+  }
+});
+
+// Escape key closes modal
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && exportModal.style.display !== "none") {
+    exportModal.style.display = "none";
+    exportBtn.focus();
+  }
 });
 
 // Confirm triggers export
