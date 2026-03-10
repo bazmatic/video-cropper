@@ -32,6 +32,8 @@ const exportBtn = document.getElementById("export-btn") as HTMLButtonElement;
 const cropCanvas = document.getElementById("crop-canvas") as HTMLCanvasElement;
 const progressContainer = document.getElementById("progress-container") as HTMLDivElement;
 const progressBar = document.getElementById("progress-bar") as HTMLDivElement;
+const progressLabel = document.getElementById("progress-label") as HTMLSpanElement;
+const progressPercent = document.getElementById("progress-percent") as HTMLSpanElement;
 const playBtn = document.getElementById("play-btn") as HTMLButtonElement;
 const speedSlider = document.getElementById("speed-slider") as HTMLInputElement;
 const speedLabel = document.getElementById("speed-label") as HTMLSpanElement;
@@ -121,7 +123,9 @@ speedSlider.addEventListener("input", () => {
 });
 
 window.electronAPI.onExportProgress((progress: number) => {
-  progressBar.style.width = `${Math.round(progress * 100)}%`;
+  const pct = Math.round(progress * 100);
+  progressBar.style.width = `${pct}%`;
+  progressPercent.textContent = `${pct}%`;
 });
 
 // Show/hide interpolation warning when FPS changes
@@ -170,14 +174,16 @@ exportConfirmBtn.addEventListener("click", async () => {
   const outputPath = await window.electronAPI.saveDialog(defaultName);
   if (!outputPath) return;
 
-  exportBtn.disabled = true;
-  progressContainer.style.display = "block";
-  progressBar.style.width = "0%";
-
   const crop = cropOverlay.getCropForExport();
   const startTime = timeline.getStartTime();
   const endTime = timeline.getEndTime();
   const fpsValue = targetFpsSelect.value;
+
+  exportBtn.disabled = true;
+  progressContainer.style.display = "flex";
+  progressBar.style.width = "0%";
+  progressPercent.textContent = "0%";
+  progressLabel.textContent = fpsValue ? "Interpolating…" : "Exporting…";
 
   const result = await window.electronAPI.exportVideo({
     inputPath: currentFilePath,
