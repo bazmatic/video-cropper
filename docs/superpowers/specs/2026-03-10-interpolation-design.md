@@ -15,6 +15,10 @@ When the user clicks "Export," a modal dialog appears before the save-file dialo
 
 "Original" skips interpolation entirely — current export behavior unchanged.
 
+A warning note appears when any FPS other than Original is selected: "Frame interpolation can be very slow for long clips."
+
+If the source video's FPS is >= the selected target, skip interpolation silently (treat as "Original").
+
 ## FFmpeg Pipeline
 
 Filter order:
@@ -22,12 +26,19 @@ Filter order:
 1. `minterpolate` — frame interpolation on full uncropped frame
 2. `crop` — spatial crop
 3. `setpts` / `atempo` — speed adjustment
+4. `fps=<target>` — clamp output frame rate to target (required when speed != 1x to prevent doubled FPS)
 
-Interpolation first so motion estimation works on full frame. Speed last so final FPS is correct.
+Interpolation first so motion estimation works on full frame. The final `fps` filter ensures the output has the correct frame rate regardless of speed adjustments.
 
 Filter string: `minterpolate=fps=<target>:mi_mode=mci:mc_mode=aobmc:vsbmc=1`
 
-When "Original" is selected, the minterpolate filter is omitted.
+These parameters use motion-compensated interpolation (highest quality). `mi_mode=mci` does motion-compensated interpolation, `mc_mode=aobmc` uses adaptive overlapped block motion compensation, and `vsbmc=1` enables variable-size block motion compensation. This is slower than `mi_mode=blend` but produces far fewer artifacts.
+
+When "Original" is selected (or source FPS >= target), the minterpolate and final fps filters are omitted.
+
+**Source FPS detection:** Use `ffprobe -v error -select_streams v -of csv=p=0 -show_entries stream=r_frame_rate` to read the source frame rate before building the filter chain.
+
+**Progress reporting:** The existing progress calculation (`outputDuration = duration / speed`) remains unchanged. minterpolate does not alter the output duration, only frame count. The progress bar may advance more slowly than expected for interpolated exports, but the time-based progress tracking remains accurate.
 
 ## Architecture Changes
 
@@ -35,10 +46,13 @@ When "Original" is selected, the minterpolate filter is omitted.
 
 - `src/renderer/index.html` — Modal markup, remove "Keep Audio" from bottom bar
 - `src/renderer/index.ts` — Export button shows dialog, passes `targetFps` via IPC
-- `src/main/ffmpeg.ts` — Accept `targetFps`, inject minterpolate filter
-- `src/main/main.ts` — Pass through `targetFps` in IPC handler
+- `src/renderer/preload.ts` — Pass through `targetFps` in IPC bridge
+- `src/main/ffmpeg.ts` — Accept `targetFps`, detect source FPS via ffprobe, inject minterpolate filter. Validate `targetFps` is one of `[30, 60, 120, null]`.
+- `src/main/index.ts` — Pass through `targetFps` in IPC handler
 
 **IPC export message change:**
+
+The `ExportParams` type is currently duplicated in `src/main/ffmpeg.ts` and `src/renderer/index.ts`. Add `targetFps` to both:
 
 ```ts
 {
@@ -56,4 +70,6 @@ When "Original" is selected, the minterpolate filter is omitted.
 ## Future Extensibility
 
 - Interpolation method selector (minterpolate, RIFE, etc.)
+- Custom FPS input
+- Fast vs quality presets (e.g., `mi_mode=blend` for speed)
 - Additional export options can be added to the same dialog
