@@ -48,7 +48,8 @@
     "onlyBuiltDependencies": [
       "electron",
       "esbuild",
-      "ffmpeg-static"
+      "ffmpeg-static",
+      "ffprobe-static"
     ]
   }
 }
