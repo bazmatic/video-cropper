@@ -11,7 +11,15 @@ function getFfmpegPath(): string {
   return require("ffmpeg-static");
 }
 
+function getFfprobePath(): string {
+  if (app.isPackaged) {
+    return path.join(process.resourcesPath, "ffprobe");
+  }
+  return require("ffprobe-static").path;
+}
+
 const ffmpegPath = getFfmpegPath();
+const ffprobePath = getFfprobePath();
 
 export interface ExportParams {
   inputPath: string;
@@ -21,6 +29,7 @@ export interface ExportParams {
   endTime: number;
   speed: number;
   keepAudio: boolean;
+  targetFps: number | null;
 }
 
 function buildAtempoFilter(speed: number): string {
@@ -39,18 +48,74 @@ function buildAtempoFilter(speed: number): string {
   return filters.join(",");
 }
 
-export function runExport(
+function getSourceFps(inputPath: string): Promise<number> {
+  return new Promise((resolve) => {
+    const proc = spawn(ffprobePath, [
+      "-v", "error",
+      "-select_streams", "v:0",
+      "-of", "csv=p=0",
+      "-show_entries", "stream=r_frame_rate",
+      inputPath,
+    ]);
+    let stdout = "";
+    proc.stdout.on("data", (data: Buffer) => { stdout += data.toString(); });
+    proc.on("close", () => {
+      const parts = stdout.trim().split("/");
+      if (parts.length === 2) {
+        const fps = parseInt(parts[0]) / parseInt(parts[1]);
+        if (fps > 0) { resolve(fps); return; }
+      }
+      resolve(30);
+    });
+    proc.on("error", () => resolve(30));
+  });
+}
+
+export async function runExport(
   params: ExportParams,
   onProgress: (fraction: number) => void
 ): Promise<{ success: boolean; error?: string }> {
-  return new Promise((resolve) => {
-    const duration = params.endTime - params.startTime;
-    const cropFilter = `crop=${params.crop.w}:${params.crop.h}:${params.crop.x}:${params.crop.y}`;
-    const speed = params.speed ?? 1;
-    const vf = speed === 1
-      ? cropFilter
-      : `${cropFilter},setpts=${(1 / speed).toFixed(6)}*PTS`;
+  const duration = params.endTime - params.startTime;
+  const speed = params.speed ?? 1;
+  const targetFps = params.targetFps;
 
+  // Validate targetFps
+  if (targetFps !== null && targetFps !== undefined && ![30, 60, 120].includes(targetFps)) {
+    return { success: false, error: `Invalid targetFps: ${targetFps}. Must be 30, 60, or 120.` };
+  }
+
+  // Detect source FPS if interpolation is requested
+  let needsInterpolation = false;
+  let sourceFps = 30;
+  if (targetFps) {
+    sourceFps = await getSourceFps(params.inputPath);
+    needsInterpolation = sourceFps < targetFps;
+  }
+
+  // Build video filter chain:
+  // 1. minterpolate (if needed)
+  // 2. crop
+  // 3. setpts (if speed != 1)
+  // 4. fps clamp (if interpolation + speed both active)
+  const videoFilters: string[] = [];
+
+  if (needsInterpolation && targetFps) {
+    videoFilters.push(`minterpolate=fps=${targetFps}:mi_mode=mci:mc_mode=aobmc:vsbmc=1`);
+  }
+
+  videoFilters.push(`crop=${params.crop.w}:${params.crop.h}:${params.crop.x}:${params.crop.y}`);
+
+  if (speed !== 1) {
+    videoFilters.push(`setpts=${(1 / speed).toFixed(6)}*PTS`);
+  }
+
+  if (needsInterpolation && targetFps && speed !== 1) {
+    videoFilters.push(`fps=${targetFps}`);
+  }
+
+  const vf = videoFilters.join(",");
+
+  return new Promise((resolve) => {
     const args = [
       "-y",
       "-ss", params.startTime.toString(),

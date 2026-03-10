@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
     endTime: number;
     speed: number;
     keepAudio: boolean;
+    targetFps: number | null;
   }) => ipcRenderer.invoke("export-video", params),
   saveDialog: (defaultName: string) =>
     ipcRenderer.invoke("save-dialog", defaultName),
