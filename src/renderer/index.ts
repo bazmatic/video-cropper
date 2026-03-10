@@ -22,6 +22,7 @@ interface ExportParams {
   endTime: number;
   speed: number;
   keepAudio: boolean;
+  targetFps: number | null;
 }
 
 const video = document.getElementById("video") as HTMLVideoElement;
@@ -35,6 +36,11 @@ const playBtn = document.getElementById("play-btn") as HTMLButtonElement;
 const speedSlider = document.getElementById("speed-slider") as HTMLInputElement;
 const speedLabel = document.getElementById("speed-label") as HTMLSpanElement;
 const keepAudioCheckbox = document.getElementById("keep-audio-checkbox") as HTMLInputElement;
+const exportModal = document.getElementById("export-modal") as HTMLDivElement;
+const targetFpsSelect = document.getElementById("target-fps-select") as HTMLSelectElement;
+const interpWarning = document.getElementById("interp-warning") as HTMLParagraphElement;
+const exportCancelBtn = document.getElementById("export-cancel-btn") as HTMLButtonElement;
+const exportConfirmBtn = document.getElementById("export-confirm-btn") as HTMLButtonElement;
 
 let currentFilePath: string | null = null;
 let cropOverlay: CropOverlay | null = null;
@@ -52,10 +58,8 @@ function loadVideo(filePath: string): void {
     playBtn.disabled = false;
     exportBtn.disabled = false;
     speedSlider.disabled = false;
-    keepAudioCheckbox.disabled = false;
     speedSlider.value = "4";
     speedLabel.textContent = "1×";
-    keepAudioCheckbox.checked = false;
     if (cropOverlay) cropOverlay.destroy();
     if (timeline) timeline.destroy();
 
@@ -120,8 +124,31 @@ window.electronAPI.onExportProgress((progress: number) => {
   progressBar.style.width = `${Math.round(progress * 100)}%`;
 });
 
-exportBtn.addEventListener("click", async () => {
+// Show/hide interpolation warning when FPS changes
+targetFpsSelect.addEventListener("change", () => {
+  interpWarning.style.display = targetFpsSelect.value ? "block" : "none";
+});
+
+// Export button opens modal
+exportBtn.addEventListener("click", () => {
   if (!currentFilePath || !cropOverlay || !timeline) return;
+  exportModal.style.display = "flex";
+});
+
+// Cancel closes modal
+exportCancelBtn.addEventListener("click", () => {
+  exportModal.style.display = "none";
+});
+
+// Click overlay to close
+exportModal.addEventListener("click", (e) => {
+  if (e.target === exportModal) exportModal.style.display = "none";
+});
+
+// Confirm triggers export
+exportConfirmBtn.addEventListener("click", async () => {
+  if (!currentFilePath || !cropOverlay || !timeline) return;
+  exportModal.style.display = "none";
 
   const name = currentFilePath.split("/").pop() || "output";
   const baseName = name.replace(/\.[^.]+$/, "");
@@ -137,6 +164,7 @@ exportBtn.addEventListener("click", async () => {
   const crop = cropOverlay.getCropForExport();
   const startTime = timeline.getStartTime();
   const endTime = timeline.getEndTime();
+  const fpsValue = targetFpsSelect.value;
 
   const result = await window.electronAPI.exportVideo({
     inputPath: currentFilePath,
@@ -146,6 +174,7 @@ exportBtn.addEventListener("click", async () => {
     endTime,
     speed: parseInt(speedSlider.value, 10) * 0.25,
     keepAudio: keepAudioCheckbox.checked,
+    targetFps: fpsValue ? parseInt(fpsValue, 10) : null,
   });
 
   exportBtn.disabled = false;
