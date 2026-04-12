@@ -140,7 +140,7 @@ export async function runExport(
       args.push("-c:a", "aac");
     }
 
-    args.push(params.outputPath);
+    args.push("-map_metadata", "0", params.outputPath);
 
     const proc = spawn(ffmpegPath, args);
 
