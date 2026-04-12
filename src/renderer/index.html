@@ -32,10 +32,11 @@
     <button id="export-btn" disabled>Export</button>
     <div id="speed-controls">
       <label for="speed-slider">Speed</label>
-      <input type="range" id="speed-slider" min="1" max="12" step="1" value="4" disabled>
+      <input type="range" id="speed-slider" min="1" max="30" step="1" value="10" disabled>
       <span id="speed-label" aria-live="polite">1×</span>
     </div>
     <div id="progress-container" style="display:none;">
+      <div class="spinner"></div>
       <span id="progress-label">Exporting…</span>
       <div id="progress-track">
         <div id="progress-bar"></div>

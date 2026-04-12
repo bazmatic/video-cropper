@@ -1,6 +1,7 @@
-import { contextBridge, ipcRenderer } from "electron";
+import { contextBridge, ipcRenderer, webUtils } from "electron";
 
 contextBridge.exposeInMainWorld("electronAPI", {
+  getPathForFile: (file: File) => webUtils.getPathForFile(file),
   openFile: () => ipcRenderer.invoke("open-file"),
   exportVideo: (params: {
     inputPath: string;

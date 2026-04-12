@@ -6,6 +6,7 @@ import { Timeline } from "./timeline";
 declare global {
   interface Window {
     electronAPI: {
+      getPathForFile: (file: File) => string;
       openFile: () => Promise<string | null>;
       exportVideo: (params: ExportParams) => Promise<{ success: boolean; error?: string }>;
       saveDialog: (defaultName: string) => Promise<string | null>;
@@ -47,6 +48,12 @@ const exportConfirmBtn = document.getElementById("export-confirm-btn") as HTMLBu
 let currentFilePath: string | null = null;
 let cropOverlay: CropOverlay | null = null;
 let timeline: Timeline | null = null;
+let isPlaying = false;
+
+function setPlaying(playing: boolean): void {
+  isPlaying = playing;
+  playBtn.textContent = playing ? "Pause" : "Play";
+}
 
 function loadVideo(filePath: string): void {
   currentFilePath = filePath;
@@ -60,8 +67,9 @@ function loadVideo(filePath: string): void {
     playBtn.disabled = false;
     exportBtn.disabled = false;
     speedSlider.disabled = false;
-    speedSlider.value = "4";
+    speedSlider.value = "10";
     speedLabel.textContent = "1×";
+    setPlaying(false);
     if (cropOverlay) cropOverlay.destroy();
     if (timeline) timeline.destroy();
 
@@ -93,7 +101,7 @@ document.addEventListener("drop", (e) => {
   const file = e.dataTransfer?.files[0];
   if (!file) return;
 
-  const filePath = (file as any).path as string;
+  const filePath = window.electronAPI.getPathForFile(file);
   if (!filePath) return;
 
   loadVideo(filePath);
@@ -106,19 +114,39 @@ window.addEventListener("resize", () => {
 });
 
 playBtn.addEventListener("click", () => {
-  if (video.paused) {
-    video.play();
-    playBtn.textContent = "Pause";
-  } else {
+  if (isPlaying) {
     video.pause();
-    playBtn.textContent = "Play";
+    setPlaying(false);
+  } else {
+    if (timeline) {
+      const start = timeline.getStartTime();
+      const end = timeline.getEndTime();
+      if (video.currentTime < start || video.currentTime >= end) {
+        video.currentTime = start;
+      }
+    }
+    video.play();
+    setPlaying(true);
   }
 });
 
+video.addEventListener("timeupdate", () => {
+  if (timeline && isPlaying) {
+    if (video.currentTime >= timeline.getEndTime()) {
+      video.pause();
+      setPlaying(false);
+    }
+  }
+});
+
+video.addEventListener("ended", () => {
+  setPlaying(false);
+});
+
 speedSlider.addEventListener("input", () => {
-  const speed = parseInt(speedSlider.value, 10) * 0.25;
+  const speed = parseInt(speedSlider.value, 10) * 0.1;
   if (isNaN(speed) || speed <= 0) return;
-  speedLabel.textContent = `${speed}×`;
+  speedLabel.textContent = `${speed.toFixed(1)}×`;
   video.playbackRate = speed;
 });
 
@@ -136,6 +164,8 @@ targetFpsSelect.addEventListener("change", () => {
 // Export button opens modal
 exportBtn.addEventListener("click", () => {
   if (!currentFilePath || !cropOverlay || !timeline) return;
+  video.pause();
+  setPlaying(false);
   exportModal.style.display = "flex";
   exportConfirmBtn.focus();
 });
@@ -179,7 +209,12 @@ exportConfirmBtn.addEventListener("click", async () => {
   const endTime = timeline.getEndTime();
   const fpsValue = targetFpsSelect.value;
 
+  video.pause();
+  setPlaying(false);
+  openBtn.disabled = true;
+  playBtn.disabled = true;
   exportBtn.disabled = true;
+  speedSlider.disabled = true;
   progressContainer.style.display = "flex";
   progressBar.style.width = "0%";
   progressPercent.textContent = "0%";
@@ -191,15 +226,20 @@ exportConfirmBtn.addEventListener("click", async () => {
     crop,
     startTime,
     endTime,
-    speed: parseInt(speedSlider.value, 10) * 0.25,
+    speed: parseInt(speedSlider.value, 10) * 0.1,
     keepAudio: keepAudioCheckbox.checked,
     targetFps: fpsValue ? parseInt(fpsValue, 10) : null,
   });
 
+  openBtn.disabled = false;
+  playBtn.disabled = false;
   exportBtn.disabled = false;
+  speedSlider.disabled = false;
 
   if (result.success) {
     progressBar.style.width = "100%";
+    progressLabel.textContent = "Complete!";
+    setTimeout(() => { progressContainer.style.display = "none"; }, 2000);
     alert("Export complete!\n\n" + outputPath);
   } else {
     progressContainer.style.display = "none";
